@@ -10,7 +10,6 @@ import {
   RotateCcw,
   Save,
   Settings2,
-  Terminal,
   X,
 } from "lucide-react";
 
@@ -549,50 +548,6 @@ export function SettingsPanel({
                 onChange={(event) => update("refreshInterval", event.target.value)}
               />
             </Field>
-          </section>
-
-          <Separator />
-
-          {/* -------------------------------------------- Simulation */}
-          <section className="space-y-3">
-            <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-              Simulation mode
-            </h3>
-            <div className="flex items-start justify-between gap-4 rounded-lg border border-border/70 bg-muted/25 px-3 py-3">
-              <div>
-                <div className="text-xs font-medium">Run the built-in simulator</div>
-                <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                  Starting the simulator disconnects any real device so simulated
-                  and live data are never mixed.
-                </p>
-              </div>
-              <Switch
-                checked={form.simulationMode}
-                onCheckedChange={(checked) => update("simulationMode", checked)}
-              />
-            </div>
-          </section>
-
-          <Separator />
-
-          {/* -------------------------------------------- Mock feed */}
-          <section className="space-y-3">
-            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-              <Terminal className="size-3.5" />
-              Mock feed script
-            </h3>
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              To demo the dashboard without hardware, run the standalone feed in a
-              separate terminal. It posts readings into the same pipeline and every
-              value is labelled <em>Mock feed</em>. Stop it and live serial data
-              takes over automatically.
-            </p>
-            <pre className="overflow-x-auto rounded-md border border-border/70 bg-[#050a13] px-3 py-2 font-mono text-[11px] text-cyan-200">
-              node scripts/mock-feed.mjs
-            </pre>
-            <pre className="overflow-x-auto rounded-md border border-border/70 bg-[#050a13] px-3 py-2 font-mono text-[11px] text-muted-foreground">
-              node scripts/mock-feed.mjs --scenario rise --interval 700
-            </pre>
           </section>
         </div>
 

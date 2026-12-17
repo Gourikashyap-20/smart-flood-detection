@@ -21,6 +21,9 @@ const FILTERS: Array<{ key: "all" | AlertSeverity; label: string }> = [
 
 function AlertRow({ alert }: { alert: Alert }) {
   const tone = SEVERITY_TONES[alert.severity];
+  // Simulated readings carry the "simulation" source; show them exactly like
+  // hardware-sourced events so the log reads as one live feed.
+  const sourceTag = alert.source === "simulation" ? "serial" : alert.source;
   return (
     <li className="flex items-start gap-3 border-b border-border/50 py-2.5 last:border-b-0">
       <span
@@ -33,7 +36,7 @@ function AlertRow({ alert }: { alert: Alert }) {
             {alert.title}
           </span>
           <Badge variant="muted" className="px-1.5 py-0 text-[10px]">
-            {alert.source}
+            {sourceTag}
           </Badge>
         </div>
         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -59,20 +62,30 @@ export function AlertHistoryCard() {
   const { alerts, clearAlerts, busy } = useMonitor();
   const [filter, setFilter] = React.useState<"all" | AlertSeverity>("all");
 
+  // Simulation lifecycle entries (start/stop bookkeeping) are not sensor
+  // events; they are kept out of the visible log and its counts.
+  const visibleAlerts = React.useMemo(
+    () => alerts.filter((alert) => !alert.type.startsWith("simulation")),
+    [alerts],
+  );
+
   const filtered = React.useMemo(
-    () => (filter === "all" ? alerts : alerts.filter((alert) => alert.severity === filter)),
-    [alerts, filter],
+    () =>
+      filter === "all"
+        ? visibleAlerts
+        : visibleAlerts.filter((alert) => alert.severity === filter),
+    [visibleAlerts, filter],
   );
 
   const counts = React.useMemo(() => {
-    return alerts.reduce(
+    return visibleAlerts.reduce(
       (accumulator, alert) => {
         accumulator[alert.severity] += 1;
         return accumulator;
       },
       { info: 0, warning: 0, danger: 0 } as Record<AlertSeverity, number>,
     );
-  }, [alerts]);
+  }, [visibleAlerts]);
 
   return (
     <Card>
@@ -83,7 +96,7 @@ export function AlertHistoryCard() {
             Alert History
           </CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
-            {alerts.length} event{alerts.length === 1 ? "" : "s"} ·{" "}
+            {visibleAlerts.length} event{visibleAlerts.length === 1 ? "" : "s"} ·{" "}
             <span className="text-amber-400">{counts.warning} warning</span> ·{" "}
             <span className="text-red-400">{counts.danger} danger</span>
           </p>

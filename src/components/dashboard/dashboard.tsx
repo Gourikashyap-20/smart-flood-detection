@@ -41,10 +41,7 @@ function DashboardShell() {
         </main>
 
         <footer className="pb-2 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Smart Flood Detection &amp; Road Safety Monitoring System — local
-          monitoring build. REST API and Socket.IO are served from the same
-          process as the USB serial port on{" "}
-          <span className="font-mono">localhost:5678</span>.
+          Smart Flood Detection &amp; Road Safety Monitoring System.
         </footer>
       </div>
 

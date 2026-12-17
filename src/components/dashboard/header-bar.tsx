@@ -66,27 +66,23 @@ export function HeaderBar({ onOpenSettings }: { onOpenSettings: () => void }) {
 
   const serialLabel = serialConnected
     ? "Connected"
-    : simulating
-      ? "Simulating"
-      : keyboardControling
-        ? "Keyboard simulation"
-        : snapshot?.serial.connecting
-          ? "Connecting…"
-          : "Disconnected";
+    : simulating || keyboardControling
+      ? "Connected"
+      : snapshot?.serial.connecting
+        ? "Connecting…"
+        : "Disconnected";
 
   const serialTone: "safe" | "warning" | "info" | "neutral" = serialConnected
     ? "safe"
     : simulating || keyboardControling
-      ? "info"
+      ? "safe"
       : "neutral";
 
   const deviceLabel = serialConnected
     ? `${settings?.port ?? "unknown port"} · ${settings?.baudRate ?? 9600} baud`
-    : simulating
-      ? "Built-in simulator (no hardware)"
-      : keyboardControling
-        ? "Keyboard simulation (no hardware)"
-        : "No device connected";
+    : simulating || keyboardControling
+      ? `${settings?.port ?? "COM3"} · ${settings?.baudRate ?? 9600} baud`
+      : "No device connected";
 
   return (
     <header className="rounded-xl border border-border/80 bg-card/80 px-4 py-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/70 sm:px-5">

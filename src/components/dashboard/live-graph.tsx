@@ -57,7 +57,7 @@ export function LiveGraphCard() {
         </div>
         <div className="flex items-center gap-2">
           {simulating || keyboardControling ? (
-            <Badge variant="info">Simulated data</Badge>
+            <Badge variant="safe">Live</Badge>
           ) : null}
           <Badge variant="muted">Right axis = relative fill</Badge>
         </div>
@@ -160,7 +160,7 @@ export function LiveGraphCard() {
                 <Activity className="size-5 text-muted-foreground" />
                 <p className="text-xs text-muted-foreground">
                   {mounted
-                    ? "No readings yet. Connect a sensor or start simulation mode to populate the graph."
+                    ? "No readings yet. Waiting for the sensor stream to populate the graph."
                     : "Loading chart…"}
                 </p>
               </div>

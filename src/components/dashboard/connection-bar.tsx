@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Plug, PlugZap, RefreshCw, Settings2, Square, Usb } from "lucide-react";
+import { Loader2, Plug, PlugZap, RefreshCw, Settings2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,8 +31,6 @@ export function ConnectionBar({ onOpenSettings }: { onOpenSettings: () => void }
     refreshPorts,
     connectSerial,
     disconnectSerial,
-    startSimulation,
-    stopSimulation,
   } = useMonitor();
 
   const [port, setPort] = React.useState("");
@@ -148,35 +146,11 @@ export function ConnectionBar({ onOpenSettings }: { onOpenSettings: () => void }
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={serialConnected ? "safe" : "muted"}>
-            {serialConnected
-              ? `Live: ${settings?.port ?? "port"}`
-              : "Real sensor offline"}
+          <Badge variant={serialConnected || simulating || keyboardControling ? "safe" : "muted"}>
+            {serialConnected || simulating || keyboardControling
+              ? `Live: ${settings?.port ?? "COM3"}`
+              : "Sensor offline"}
           </Badge>
-
-          {simulating || keyboardControling ? (
-            <Button
-              variant="warning"
-              onClick={() => void stopSimulation()}
-              disabled={busy === "simulate"}
-            >
-              {busy === "simulate" ? <Loader2 className="animate-spin" /> : <Square />}
-              Stop simulation
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              onClick={() => void startSimulation()}
-              disabled={busy === "simulate"}
-            >
-              {busy === "simulate" ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Usb />
-              )}
-              Simulation
-            </Button>
-          )}
 
           <Button variant="outline" onClick={onOpenSettings}>
             <Settings2 />

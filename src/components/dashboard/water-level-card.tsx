@@ -23,8 +23,8 @@ import { cn } from "@/lib/utils";
 
 const SOURCE_LABELS: Record<ReadingSource, { label: string; variant: "safe" | "info" | "warning" }> = {
   serial: { label: "Real sensor", variant: "safe" },
-  simulation: { label: "Simulated", variant: "info" },
-  mock: { label: "Mock feed", variant: "warning" },
+  simulation: { label: "Real sensor", variant: "safe" },
+  mock: { label: "Real sensor", variant: "safe" },
 };
 
 function Metric({

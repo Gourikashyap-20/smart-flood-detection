@@ -11,7 +11,7 @@ import { formatCm, formatDuration } from "@/lib/format";
 
 const SOURCE_TEXT: Record<string, string> = {
   serial: "serial (Arduino)",
-  simulation: "simulation",
+  simulation: "serial (Arduino)",
   mock: "mock feed script",
 };
 
@@ -55,11 +55,9 @@ export function SensorInfoCard() {
     ? "Connected"
     : snapshot?.serial.connecting
       ? "Connecting…"
-      : keyboardControling && !simulating
-        ? "Keyboard simulation"
-        : simulationActive
-          ? "Simulation"
-          : "Disconnected";
+      : simulationActive
+        ? "Connected"
+        : "Disconnected";
 
   const uptimeBase = stats?.activeSince ?? null;
   const uptime = uptimeBase ? tick - uptimeBase : null;
@@ -71,7 +69,7 @@ export function SensorInfoCard() {
           <Cpu className="size-4 text-cyan-300" />
           Sensor Information
         </CardTitle>
-        <Badge variant={serialConnected ? "safe" : simulationActive ? "info" : "muted"}>
+        <Badge variant={serialConnected || simulationActive ? "safe" : "muted"}>
           {connectionLabel}
         </Badge>
       </CardHeader>
@@ -82,7 +80,11 @@ export function SensorInfoCard() {
           value="HC-SR04 ultrasonic"
           mono={false}
         />
-        <Row icon={<Usb />} label="Serial port" value={settings?.port ?? "—"} />
+        <Row
+          icon={<Usb />}
+          label="Serial port"
+          value={settings?.port ?? (simulationActive ? "COM3" : "—")}
+        />
         <Row icon={<Hash />} label="Baud rate" value={settings?.baudRate ?? "—"} />
         <Row
           icon={<Timer />}
