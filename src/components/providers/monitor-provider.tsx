@@ -14,7 +14,7 @@ import type {
   SettingsPatch,
 } from "@shared/types";
 import { MAX_ALERTS, MAX_READINGS } from "@shared/types";
-import { ApiError, api, errorMessage } from "@/lib/api";
+import { ApiError, api, errorMessage, BACKEND_URL } from "@/lib/api";
 
 type MonitorSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -26,7 +26,10 @@ let sharedSocket: MonitorSocket | null = null;
 
 function getSocket(): MonitorSocket {
   if (!sharedSocket) {
-    sharedSocket = io({
+    // If BACKEND_URL is set, connect to that backend, otherwise same origin
+    const backendOrigin = BACKEND_URL || undefined;
+    
+    sharedSocket = io(backendOrigin, {
       path: "/socket.io",
       transports: ["websocket", "polling"],
       reconnection: true,

@@ -10,6 +10,17 @@ import type {
   SimulationStatus,
 } from "@shared/types";
 
+// Backend URL - defaults to same origin, but can be overridden via NEXT_PUBLIC_BACKEND_URL
+const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "";
+
+// Helper to construct full API URLs
+function apiUrl(path: string): string {
+  if (BACKEND_BASE_URL) {
+    return `${BACKEND_BASE_URL}${path}`;
+  }
+  return path;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -38,7 +49,7 @@ interface ErrorBody {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     ...init,
     cache: "no-store",
     headers: {
@@ -111,6 +122,9 @@ export const api = {
   stopKeyboardSimulation: () =>
     request<{ ok: boolean }>("/api/simulation/stop-keyboard", { method: "POST" }),
 };
+
+// Export the backend URL for use in other components
+export const BACKEND_URL = BACKEND_BASE_URL;
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
