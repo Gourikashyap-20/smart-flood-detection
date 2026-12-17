@@ -1,0 +1,185 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------------ */
+/* Design tokens - dark navy / charcoal monitoring console                   */
+/* ------------------------------------------------------------------------ */
+:root {
+  --radius: 0.75rem;
+
+  --background: #060b15;
+  --foreground: #e7eefb;
+
+  --card: #0c1322;
+  --card-foreground: #e7eefb;
+
+  --popover: #0e1626;
+  --popover-foreground: #e7eefb;
+
+  --primary: #22d3ee;
+  --primary-foreground: #04121b;
+
+  --secondary: #16203a;
+  --secondary-foreground: #dce7fb;
+
+  --muted: #111a2c;
+  --muted-foreground: #8ea2c2;
+
+  --accent: #17243d;
+  --accent-foreground: #e7eefb;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #fef2f2;
+
+  --border: #1b2740;
+  --input: #18233a;
+  --ring: #22d3ee;
+
+  --safe: #22c55e;
+  --caution: #f59e0b;
+  --danger: #ef4444;
+  --info: #38bdf8;
+
+  --chart-1: #22d3ee;
+  --chart-2: #3b82f6;
+  --chart-3: #a78bfa;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-safe: var(--safe);
+  --color-caution: var(--caution);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-primary) 35%, transparent);
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Utilities                                                                 */
+/* ------------------------------------------------------------------------ */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Subtle technical grid used behind the dashboard. */
+.console-bg {
+  background-image:
+    radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      color-mix(in oklab, var(--color-primary) 10%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in oklab, var(--background) 88%, black) 100%
+    ),
+    linear-gradient(
+        to right,
+        color-mix(in oklab, var(--color-border) 45%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 64px 64px,
+    linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-border) 45%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 64px 64px;
+}
+
+@keyframes water-wave {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-water-wave {
+  animation: water-wave 7s linear infinite;
+}
+
+@keyframes soft-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.animate-soft-blink {
+  animation: soft-blink 1.8s ease-in-out infinite;
+}
+
+/* Recharts polish */
+.recharts-cartesian-axis-tick text {
+  fill: var(--color-muted-foreground);
+  font-size: 11px;
+}
+.recharts-default-tooltip {
+  border-radius: 0.5rem !important;
+}

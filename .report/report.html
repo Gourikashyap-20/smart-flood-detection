@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Flood Detection &amp; Road Safety Monitoring System</title>
+<style>
+  @page { size: A4; margin: 2.2cm 2.0cm; }
+  body { font-family: Calibri, sans-serif; font-size: 11pt; line-height: 1.45; color: #1a1a1a; }
+  h1 { font-family: Calibri, sans-serif; font-size: 22pt; color: #0f4c5c; margin: 0 0 4pt 0; line-height: 1.15; }
+  h2 { font-size: 14pt; color: #0f4c5c; margin: 16pt 0 6pt 0; border-bottom: 1pt solid #9fc5cf; padding-bottom: 3pt; }
+  h3 { font-size: 11.5pt; color: #1b3a42; margin: 12pt 0 4pt 0; }
+  p { margin: 0 0 7pt 0; text-align: justify; }
+  ul, ol { margin: 0 0 8pt 0; padding-left: 20pt; }
+  li { margin-bottom: 3pt; text-align: justify; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt 0; font-size: 10pt; }
+  th { background: #e3eef1; border: 0.75pt solid #7fa8b4; padding: 5pt 6pt; text-align: left; }
+  td { border: 0.75pt solid #9db8c0; padding: 5pt 6pt; vertical-align: top; }
+  pre { font-family: Consolas, monospace; font-size: 8.5pt; background: #f4f7f8; border: 0.75pt solid #b9ccd2; padding: 8pt 10pt; line-height: 1.3; margin: 6pt 0 4pt 0; }
+  .subtitle { font-size: 12pt; color: #3d6b77; margin: 0 0 18pt 0; }
+  .meta { border: 0.75pt solid #9db8c0; background: #f7fafb; padding: 10pt 12pt; margin: 0 0 18pt 0; font-size: 10.5pt; }
+  .meta table { border: none; margin: 0; font-size: 10.5pt; }
+  .meta td { border: none; padding: 2pt 6pt 2pt 0; }
+  .caption { font-size: 9pt; color: #4a5a5f; font-style: italic; margin: 0 0 12pt 0; text-align: center; }
+  .note { background: #fdf6e3; border-left: 3pt solid #e0a800; padding: 8pt 10pt; font-size: 10pt; margin: 8pt 0 10pt 0; }
+  .ref { font-size: 9.5pt; color: #444; }
+</style>
+</head>
+<body>
+
+<h1>Smart Flood Detection &amp; Road Safety Monitoring System</h1>
+<p class="subtitle">A low-cost ultrasonic water-level monitor with a real-time web dashboard</p>
+
+<div class="meta">
+<table>
+  <tr><td><b>Name:</b></td><td>_______________________________________</td>
+      <td><b>Class:</b></td><td>_______________________</td></tr>
+  <tr><td><b>Roll No.:</b></td><td>_______________________________________</td>
+      <td><b>Date:</b></td><td>_______________________</td></tr>
+  <tr><td><b>School / College:</b></td><td colspan="3">_________________________________________________________________</td></tr>
+  <tr><td><b>Guide / Teacher:</b></td><td colspan="3">_________________________________________________________________</td></tr>
+</table>
+</div>
+
+<h2>1. Abstract</h2>
+<p>Flooding at low-lying road sections and water channels often goes unnoticed until it is already dangerous for vehicles and pedestrians. This project presents a low-cost flood detection and road safety monitoring system built around an Arduino Uno and an HC-SR04 ultrasonic sensor, paired with a real-time web dashboard. The sensor is mounted horizontally on an elevated pole beside a water channel and measures the distance to the water surface. Because the water surface rises towards the sensor as the channel fills, the measured distance acts as an indicator of flood risk. The reading is streamed over USB serial to a Node.js backend, classified against three calibrated physical markings (Safe, Warning and Danger), and displayed live on a control-room style dashboard. Three LEDs on the model mirror the on-screen status. The system also derives a flood risk index and a road-condition warning, logs alerts, and can run in simulation mode when no hardware is available. The result is an affordable, easy-to-understand demonstration of how a single ultrasonic sensor and a web application can provide early warning of rising water.</p>
+
+<h2>2. Introduction</h2>
+<p>Urban and rural roads frequently pass through low-lying areas beside drains, canals or streams. During heavy rain, water can rise quickly and make such stretches unsafe, yet there is usually no local indicator of how deep or how fast the water is rising. Commercial flood sensors are expensive and often designed for large-scale deployment, which makes them unsuitable for a small colony, campus or school project.</p>
+<p>This project addresses that gap with a simple physical model and a software dashboard. The model represents a road beside a water channel with three painted markings &mdash; green (safe), yellow (warning) and red (danger). An ultrasonic sensor on an elevated pole measures how far the water surface is from the sensor. A microcontroller reads this distance, lights the appropriate LED, and sends the value to a computer, where a web dashboard shows the live water level, flood status and a road-safety message.</p>
+<div class="note"><b>Note:</b> The system is intended as an <b>educational demonstration and experimental indicator</b>. It is not a certified water-depth or road-safety instrument, and it must never be used to decide whether a real road is passable.</div>
+
+<h2>3. Objectives</h2>
+<ol>
+  <li>To detect the rise of water in a channel using a low-cost ultrasonic sensor.</li>
+  <li>To classify the water level into Safe, Warning and Danger zones based on calibrated markings.</li>
+  <li>To indicate the current status locally using three coloured LEDs on the model.</li>
+  <li>To display the live reading, status and trend on a web dashboard in real time.</li>
+  <li>To warn about road safety by translating the flood status into a road condition (Safe / Caution / Flooded).</li>
+  <li>To allow the system to be demonstrated without hardware through a clearly labelled simulation mode.</li>
+</ol>
+
+<h2>4. System Components</h2>
+<h3>4.1 Hardware</h3>
+<table>
+  <tr><th style="width:42%">Component</th><th>Purpose</th></tr>
+  <tr><td>Arduino Uno</td><td>Reads the sensor and controls the LEDs</td></tr>
+  <tr><td>HC-SR04 ultrasonic sensor</td><td>Measures the distance to the water surface</td></tr>
+  <tr><td>Green, yellow and red LEDs</td><td>Local status indication on the model</td></tr>
+  <tr><td>Elevated pole and water channel model</td><td>Holds the sensor and provides the three markings</td></tr>
+  <tr><td>USB cable</td><td>Power and serial communication with the computer</td></tr>
+</table>
+<p><b>Pin connections:</b> TRIG &rarr; D9, ECHO &rarr; D10, green LED &rarr; D5, yellow LED &rarr; D6, red LED &rarr; D7. Serial communication runs at 9600 baud.</p>
+
+<h3>4.2 Software</h3>
+<table>
+  <tr><th style="width:32%">Layer</th><th>Technology</th></tr>
+  <tr><td>Frontend dashboard</td><td>Next.js 16, React 19, TypeScript, Tailwind CSS, Recharts</td></tr>
+  <tr><td>Backend</td><td>Node.js, custom HTTP server, REST API, Socket.IO, serialport</td></tr>
+  <tr><td>Communication</td><td>USB serial (sensor to server), WebSockets (server to dashboard)</td></tr>
+  <tr><td>Storage</td><td>JSON files in a local <i>.data/</i> folder for settings and alert history</td></tr>
+</table>
+<p>The entire application runs as a <b>single Node.js process</b> on <i>http://localhost:5678</i>. That one process serves the dashboard, hosts the REST API and Socket.IO, and owns the serial port, so the dashboard and the hardware always show the same data.</p>
+
+<h3>4.3 System Architecture</h3>
+<pre>
+  +----------------+      USB serial       +---------------------+      WebSocket      +-----------------+
+  |  HC-SR04       |  ------------------>  |  Node.js server     |  ---------------->  |  Web dashboard  |
+  |  on pole       |      9600 baud        |  - serial parsing   |     (real time)     |  - live readout |
+  +----------------+                       |  - classification   |                     |  - graph        |
+                                           |  - REST API         |                     |  - alerts       |
+  +----------------+      LED drive        |  - Socket.IO        |                     |  - road status  |
+  |  Green/Yellow/ |  <------------------  |  - JSON storage     |                     +-----------------+
+  |  Red LEDs      |      Arduino Uno      +---------------------+
+  +----------------+
+</pre>
+<p class="caption">Figure 1: Block diagram of the flood monitoring system</p>
+
+<h2>5. Methodology and Working</h2>
+<ol>
+  <li><b>Measurement.</b> The Arduino triggers the HC-SR04 and measures the echo time. The distance to the water surface is calculated using the speed of sound and printed to the serial port as a newline-terminated value, for example <i>25.6</i>.</li>
+  <li><b>Data transfer.</b> The Node.js backend reads the serial port, parses each frame and validates it. Malformed frames, zero or negative values (no echo) and out-of-range readings are rejected and recorded as sensor errors rather than being treated as 0 cm.</li>
+  <li><b>Classification.</b> The accepted distance is compared with the calibrated thresholds. Since the water rises towards the sensor, a <b>smaller</b> distance means a <b>higher</b> water level.</li>
+  <li><b>Visualisation.</b> The reading, status, animated water channel, trend graph and alerts are broadcast to the browser over Socket.IO and rendered on the dashboard.</li>
+  <li><b>Local indication.</b> In parallel, the Arduino lights the LED matching the current zone, so the model works even without the website.</li>
+</ol>
+
+<h3>5.1 Detection logic</h3>
+<p>The three thresholds are the actual sensor readings recorded while the water sat on each painted marking, and the server enforces the order <i>danger &lt; warning &lt; safe</i>.</p>
+<table>
+  <tr><th>Status</th><th>Condition (default values)</th><th>LED</th><th>Road condition</th></tr>
+  <tr><td><b>Safe</b></td><td>distance &gt; 30 cm</td><td>Green</td><td>Safe</td></tr>
+  <tr><td><b>Warning</b></td><td>15 cm &lt; distance &le; 30 cm</td><td>Yellow</td><td>Caution</td></tr>
+  <tr><td><b>Danger</b></td><td>distance &le; 15 cm</td><td>Red</td><td>Flooded</td></tr>
+</table>
+
+<h3>5.2 Derived indicators</h3>
+<ul>
+  <li><b>Water on markings (%)</b> &mdash; where the water sits between the safe and danger markings.</li>
+  <li><b>Flood risk index (%)</b> &mdash; an indicative 0&ndash;100 index with reference points at the safe (0&nbsp;%), warning (50&nbsp;%) and danger (85&nbsp;%) markings.</li>
+  <li><b>Road condition</b> &mdash; Safe, Caution or Flooded, mapped directly from the status.</li>
+</ul>
+<p>Neither derived value is a true water depth; the measured distance remains the primary parameter.</p>
+
+<h2>6. Results and Discussion</h2>
+<p>The completed system successfully detected changes in water level on the model and switched between all three states. When water was added, the measured distance decreased, the dashboard moved from Safe to Warning and then to Danger, the corresponding LED lit up, and a road warning appeared. When the water was removed, the reading rose and the system returned to Safe. The animated channel and graph tracked the change smoothly, and the alert log recorded each transition.</p>
+<p>The system also handled practical failure cases: unplugging the board produced a danger alert, a silent sensor triggered a warning after 15 seconds, and invalid serial frames were shown as sensor errors instead of false low-water readings. Simulation mode allowed the complete dashboard to be demonstrated without any hardware, with every simulated reading clearly labelled so that it could not be mistaken for real data.</p>
+<p>The main limitation is that the HC-SR04 measures distance to the nearest reflecting surface, so foam, debris, wind or a tilted mount can cause unstable readings. The sensor must be mounted horizontally and perpendicular to the water. In addition, the system is local and wired to a computer; it does not yet send remote alerts.</p>
+
+<h2>7. Conclusion and Future Scope</h2>
+<p>This project demonstrates that a low-cost ultrasonic sensor combined with a well-designed web dashboard can provide a clear, real-time indication of rising water and a meaningful road-safety warning. The three-level classification, calibrated markings, local LEDs and live graph make the system easy to understand and suitable for demonstration.</p>
+<p>Future improvements include adding a Wi-Fi module (such as an ESP32) so the system can operate without a computer, sending SMS or mobile notifications when the danger level is reached, adding a rain sensor for earlier prediction, supporting multiple monitoring points, and logging historical data for long-term analysis. With these additions, the prototype could be extended towards a practical early-warning system for local roads and channels.</p>
+
+</body>
+</html>
