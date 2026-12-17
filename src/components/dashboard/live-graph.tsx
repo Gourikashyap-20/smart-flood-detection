@@ -23,7 +23,7 @@ const AXIS_COLOR = "#8ea2c2";
 const GRID_COLOR = "#1b2740";
 
 export function LiveGraphCard() {
-  const { readings, settings, simulating } = useMonitor();
+  const { readings, settings, simulating, keyboardControling } = useMonitor();
   const mounted = useMounted();
 
   const data = React.useMemo(
@@ -56,7 +56,9 @@ export function LiveGraphCard() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {simulating ? <Badge variant="info">Simulated data</Badge> : null}
+          {simulating || keyboardControling ? (
+            <Badge variant="info">Simulated data</Badge>
+          ) : null}
           <Badge variant="muted">Right axis = relative fill</Badge>
         </div>
       </CardHeader>

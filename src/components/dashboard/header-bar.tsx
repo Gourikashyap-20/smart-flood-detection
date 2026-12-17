@@ -52,11 +52,11 @@ function StatusTile({
 }
 
 export function HeaderBar({ onOpenSettings }: { onOpenSettings: () => void }) {
-  const { online, serialConnected, simulating, settings, snapshot } = useMonitor();
+  const { online, serialConnected, simulating, keyboardControling, settings, snapshot } = useMonitor();
   const mounted = useMounted();
   const clock = useTick(1000);
 
-  const monitoring = serialConnected || simulating;
+  const monitoring = serialConnected || simulating || keyboardControling;
   const systemTone: "safe" | "warning" | "danger" = !online
     ? "danger"
     : monitoring
@@ -68,13 +68,15 @@ export function HeaderBar({ onOpenSettings }: { onOpenSettings: () => void }) {
     ? "Connected"
     : simulating
       ? "Simulating"
-      : snapshot?.serial.connecting
-        ? "Connecting…"
-        : "Disconnected";
+      : keyboardControling
+        ? "Keyboard simulation"
+        : snapshot?.serial.connecting
+          ? "Connecting…"
+          : "Disconnected";
 
   const serialTone: "safe" | "warning" | "info" | "neutral" = serialConnected
     ? "safe"
-    : simulating
+    : simulating || keyboardControling
       ? "info"
       : "neutral";
 
@@ -82,7 +84,9 @@ export function HeaderBar({ onOpenSettings }: { onOpenSettings: () => void }) {
     ? `${settings?.port ?? "unknown port"} · ${settings?.baudRate ?? 9600} baud`
     : simulating
       ? "Built-in simulator (no hardware)"
-      : "No device connected";
+      : keyboardControling
+        ? "Keyboard simulation (no hardware)"
+        : "No device connected";
 
   return (
     <header className="rounded-xl border border-border/80 bg-card/80 px-4 py-4 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/70 sm:px-5">

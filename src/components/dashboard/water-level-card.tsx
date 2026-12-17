@@ -23,8 +23,8 @@ import { cn } from "@/lib/utils";
 
 const SOURCE_LABELS: Record<ReadingSource, { label: string; variant: "safe" | "info" | "warning" }> = {
   serial: { label: "Real sensor", variant: "safe" },
-  simulation: { label: "", variant: "info" },
-  mock: { label: "", variant: "warning" },
+  simulation: { label: "Simulated", variant: "info" },
+  mock: { label: "Mock feed", variant: "warning" },
 };
 
 function Metric({
@@ -52,10 +52,11 @@ function Metric({
 }
 
 export function WaterLevelCard({ onOpenSettings }: { onOpenSettings: () => void }) {
-  const { reading, settings, snapshot, simulating, serialConnected } = useMonitor();
+  const { reading, settings, snapshot, simulating, keyboardControling, serialConnected } = useMonitor();
   const tick = useTick(1000);
 
-  const monitoring = serialConnected || simulating || reading?.source === "mock";
+  const monitoring =
+    serialConnected || simulating || keyboardControling || reading?.source === "mock";
   const sensorError = snapshot?.stats.sensorError ?? null;
   const lastReadingAt = snapshot?.stats.lastReadingAt ?? null;
   const refreshMs = settings?.refreshInterval ?? 1000;
@@ -84,6 +85,11 @@ export function WaterLevelCard({ onOpenSettings }: { onOpenSettings: () => void 
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {reading ? (
+            <Badge variant={SOURCE_LABELS[reading.source].variant}>
+              {SOURCE_LABELS[reading.source].label}
+            </Badge>
+          ) : null}
           <Badge
             variant={risk === "DANGER" ? "danger" : risk === "WARNING" ? "warning" : "safe"}
           >

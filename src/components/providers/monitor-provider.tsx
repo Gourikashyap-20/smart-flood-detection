@@ -70,6 +70,8 @@ export interface MonitorContextValue {
   online: boolean;
   serialConnected: boolean;
   simulating: boolean;
+  /** True while keyboard-controlled simulation (Ctrl+Shift+S + W/S/F) owns the pipeline. */
+  keyboardControling: boolean;
   /** Key of the action currently in flight, if any. */
   busy: string | null;
   error: string | null;
@@ -369,6 +371,7 @@ export function MonitorProvider({ children }: { children: React.ReactNode }) {
       online,
       serialConnected: snapshot?.serial.connected ?? false,
       simulating: snapshot?.simulation.running ?? false,
+      keyboardControling: snapshot?.simulation.keyboardControlled ?? false,
       busy,
       error,
       ports,

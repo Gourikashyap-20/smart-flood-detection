@@ -26,6 +26,7 @@ export function ConnectionBar({ onOpenSettings }: { onOpenSettings: () => void }
     portsError,
     serialConnected,
     simulating,
+    keyboardControling,
     busy,
     refreshPorts,
     connectSerial,
@@ -153,7 +154,7 @@ export function ConnectionBar({ onOpenSettings }: { onOpenSettings: () => void }
               : "Real sensor offline"}
           </Badge>
 
-          {simulating ? (
+          {simulating || keyboardControling ? (
             <Button
               variant="warning"
               onClick={() => void stopSimulation()}

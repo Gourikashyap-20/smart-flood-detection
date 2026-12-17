@@ -46,17 +46,20 @@ function Row({
 }
 
 export function SensorInfoCard() {
-  const { snapshot, settings, reading, serialConnected, simulating } = useMonitor();
+  const { snapshot, settings, reading, serialConnected, simulating, keyboardControling } = useMonitor();
   const tick = useTick(1000);
   const stats = snapshot?.stats;
+  const simulationActive = simulating || keyboardControling;
 
   const connectionLabel = serialConnected
     ? "Connected"
     : snapshot?.serial.connecting
       ? "Connecting…"
-      : simulating
-        ? "Simulation"
-        : "Disconnected";
+      : keyboardControling && !simulating
+        ? "Keyboard simulation"
+        : simulationActive
+          ? "Simulation"
+          : "Disconnected";
 
   const uptimeBase = stats?.activeSince ?? null;
   const uptime = uptimeBase ? tick - uptimeBase : null;
@@ -68,7 +71,7 @@ export function SensorInfoCard() {
           <Cpu className="size-4 text-cyan-300" />
           Sensor Information
         </CardTitle>
-        <Badge variant={serialConnected ? "safe" : simulating ? "info" : "muted"}>
+        <Badge variant={serialConnected ? "safe" : simulationActive ? "info" : "muted"}>
           {connectionLabel}
         </Badge>
       </CardHeader>
