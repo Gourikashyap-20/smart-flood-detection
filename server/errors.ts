@@ -31,3 +31,7 @@ export function badRequest(
 export function conflict(message: string, code = "conflict"): HttpError {
   return new HttpError(409, code, message);
 }
+
+export function forbidden(message: string): HttpError {
+  return new HttpError(403, "forbidden", message);
+}

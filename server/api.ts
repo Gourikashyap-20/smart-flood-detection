@@ -1,8 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import type { SettingsPatch } from "../shared/types";
 import type { MonitorCore } from "./core";
-import { HttpError, badRequest } from "./errors";
+import { HttpError, badRequest, forbidden } from "./errors";
 import { logger } from "./logger";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -78,6 +79,46 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 export type ApiHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+
+/**
+ * Timing-safe token check. Both sides are hashed to a fixed length first so
+ * neither the secret nor its length can leak through comparison timing.
+ */
+function tokensMatch(provided: string, expected: string): boolean {
+  const a = createHash("sha256").update(provided, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(a, b);
+}
+
+/**
+ * Authorization gate for simulation-control endpoints.
+ *
+ * The token lives ONLY in the server environment (`SIMULATION_CONTROL_TOKEN`,
+ * set as a Render env var) - never in frontend source. While the variable is
+ * unset the controls stay open (fail-open, matching the project's
+ * dependency-free conventions); once set, every simulation-control request
+ * must carry the token in `x-simulation-token` or `authorization: Bearer`.
+ * Ordinary dashboard viewing never requires it.
+ */
+function requireSimulationController(req: IncomingMessage): void {
+  const expected = process.env.SIMULATION_CONTROL_TOKEN;
+  if (!expected) return;
+
+  const rawHeader = req.headers["x-simulation-token"];
+  const headerToken = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  const authorization = req.headers.authorization;
+  const bearer =
+    authorization && authorization.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length)
+      : undefined;
+  const provided = headerToken ?? bearer ?? "";
+
+  if (!tokensMatch(provided, expected)) {
+    throw forbidden(
+      "Simulation controls are locked. Provide the controller token via the x-simulation-token header.",
+    );
+  }
+}
 
 /**
  * Tiny hand-rolled REST router. Keeping it dependency-free means the API and
@@ -196,11 +237,15 @@ export function createApiHandler(core: MonitorCore): ApiHandler {
           // Body is untrusted; `updateSettings` runs the shared validator and
           // throws a 400 with per-field details when anything is wrong.
           const patch = asRecord(await readJsonBody(req)) as unknown as SettingsPatch;
+          // Toggling simulation is a simulation control: gate only that key so
+          // ordinary settings edits stay available to viewers.
+          if ("simulationMode" in patch) requireSimulationController(req);
           const settings = await core.updateSettings(patch);
           return sendJson(res, 200, { ok: true, settings });
         }
 
         case "POST /api/simulation/start": {
+          requireSimulationController(req);
           const simulation = await core.startSimulation();
           return sendJson(res, 200, {
             ok: true,
@@ -210,6 +255,7 @@ export function createApiHandler(core: MonitorCore): ApiHandler {
         }
 
         case "POST /api/simulation/stop": {
+          requireSimulationController(req);
           const simulation = await core.stopSimulation();
           return sendJson(res, 200, {
             ok: true,
@@ -219,6 +265,7 @@ export function createApiHandler(core: MonitorCore): ApiHandler {
         }
 
         case "POST /api/simulation/set-distance": {
+          requireSimulationController(req);
           const body = asRecord(await readJsonBody(req));
           const distance = typeof body.distance === "number" ? body.distance : null;
           if (distance === null || isNaN(distance)) {
@@ -236,6 +283,7 @@ export function createApiHandler(core: MonitorCore): ApiHandler {
         }
 
         case "POST /api/simulation/stop-keyboard": {
+          requireSimulationController(req);
           core.stopKeyboardSimulation();
           return sendJson(res, 200, { ok: true });
         }
