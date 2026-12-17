@@ -310,6 +310,40 @@ Works with no hardware attached.
 - Starting the simulator **disconnects any real device**, and connecting a real
   device stops the simulator, so simulated and live data are never mixed.
 
+### Keyboard simulation control
+
+The dashboard can be driven straight from the keyboard — useful for demos and
+for driving every connected browser from one laptop:
+
+| Key | Action |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Toggle keyboard simulation control mode |
+| <kbd>W</kbd> | Water rises (distance decreases) |
+| <kbd>S</kbd> | Water falls (distance increases) |
+| <kbd>F</kbd> | Flood downburst (rapid rise) |
+
+Keyboard control uses the **same pipeline** as every other source
+(`POST /api/simulation/set-distance` → core → Socket.IO), so all dashboards
+connected to the same backend — laptop, phone, second tab — update in real
+time. While it is active the readings are labelled **Simulated** everywhere,
+genuine serial frames are held back, and any stop path (toggling the shortcut,
+**Stop simulation**, or connecting a real device) restores normal behaviour.
+
+### Simulation-control authorization
+
+The simulation-control endpoints (`POST /api/simulation/*`, plus the
+`simulationMode` key of `POST /api/settings`) can be locked with a shared
+token:
+
+- Set `SIMULATION_CONTROL_TOKEN` on the server (a Render env var). While it is
+  **unset** the controls stay open, exactly as before.
+- When set, those requests must send the token in the `x-simulation-token`
+  header (or `authorization: Bearer <token>`); anything else gets `403`.
+- The token lives **only** in the server environment — never in frontend
+  source. The operator types it once in the browser when prompted and it is
+  kept in `sessionStorage` for that tab.
+- Viewing the dashboard and all `GET` endpoints never require a token.
+
 ---
 
 ## Mock feed script
@@ -398,6 +432,13 @@ curl -X POST http://localhost:5678/api/mock/ingest \
 | `POST` | `/api/settings` | Validated partial update |
 | `POST` | `/api/simulation/start` | Start the built-in simulator |
 | `POST` | `/api/simulation/stop` | Stop the built-in simulator |
+| `POST` | `/api/simulation/set-distance` | `{ "distance": 42 }` — keyboard simulation step (labelled **Simulated**) |
+| `POST` | `/api/simulation/stop-keyboard` | Release keyboard control and restore normal readings |
+
+> The four `/api/simulation/*` routes and the `simulationMode` key of
+> `POST /api/settings` require the controller token **only when**
+> `SIMULATION_CONTROL_TOKEN` is set on the server (see
+> [Simulation-control authorization](#simulation-control-authorization)).
 | `POST` | `/api/mock/ingest` | Inject one frame (JSON `{"distance":25.6}` or a bare frame) |
 | `POST` | `/api/mock/stop` | Notify that the external feed stopped |
 
