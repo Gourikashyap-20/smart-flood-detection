@@ -13,6 +13,29 @@ import type {
 // Backend URL - defaults to same origin, but can be overridden via NEXT_PUBLIC_BACKEND_URL
 const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "";
 
+// Controller token for simulation-control endpoints. Typed once by the
+// operator in the browser (prompted on a 403), kept per tab in sessionStorage
+// so it is never compiled into the bundle and never shared with viewers.
+const CONTROLLER_TOKEN_KEY = "flood.controllerToken";
+
+export function getControllerToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem(CONTROLLER_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setControllerToken(token: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(CONTROLLER_TOKEN_KEY, token);
+  } catch {
+    /* storage unavailable - the token simply is not persisted for this tab */
+  }
+}
+
 // Helper to construct full API URLs
 function apiUrl(path: string): string {
   if (BACKEND_BASE_URL) {
@@ -49,11 +72,17 @@ interface ErrorBody {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // Only simulation-control calls ever carry the controller token; viewing and
+  // every other request go out exactly as before.
+  const controllerToken = path.startsWith("/api/simulation/")
+    ? getControllerToken()
+    : null;
   const response = await fetch(apiUrl(path), {
     ...init,
     cache: "no-store",
     headers: {
       "content-type": "application/json",
+      ...(controllerToken ? { "x-simulation-token": controllerToken } : {}),
       ...(init?.headers ?? {}),
     },
   });

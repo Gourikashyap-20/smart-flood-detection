@@ -4,7 +4,7 @@ import * as React from "react";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Keyboard } from "lucide-react";
 import { useMonitor } from "@/components/providers/monitor-provider";
-import { api } from "@/lib/api";
+import { ApiError, api, setControllerToken } from "@/lib/api";
 
 export interface SimulationControlProps {
   // No visible props - controlled entirely via keyboard
@@ -46,6 +46,61 @@ export function SimulationControl(_props: SimulationControlProps) {
   const notificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currentDistanceRef = useRef<number>(60);
 
+  // Show notification with auto-dismiss
+  const showNotification = useCallback((message: string) => {
+    // Clear any existing timeout
+    if (notificationTimeoutRef.current) {
+      clearTimeout(notificationTimeoutRef.current);
+    }
+    setNotification(message);
+    notificationTimeoutRef.current = setTimeout(() => {
+      setNotification(null);
+      notificationTimeoutRef.current = null;
+    }, NOTIFICATION_DURATION);
+  }, []);
+
+  // Run a simulation-control call, prompting once for the controller token if
+  // the backend rejects it (403). The token is kept in sessionStorage for this
+  // tab only - it is never part of the bundle and viewers never hold one.
+  const runAuthorized = useCallback(
+    async (call: () => Promise<unknown>): Promise<boolean> => {
+      try {
+        await call();
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 403) {
+          const token = window.prompt(
+            "Simulation control is locked.\nEnter the controller token:",
+          );
+          if (token) {
+            setControllerToken(token);
+            try {
+              await call();
+              return true;
+            } catch {
+              showNotification("Locked — invalid controller token.");
+              return false;
+            }
+          }
+          showNotification("Locked — a controller token is required.");
+          return false;
+        }
+        console.error("Simulation control request failed:", error);
+        showNotification("Could not reach the backend.");
+        return false;
+      }
+    },
+    [showNotification],
+  );
+
+  // Send distance update to backend (existing pipeline: /api/simulation/set-distance)
+  const sendDistanceUpdate = useCallback(
+    async (distance: number) => {
+      await runAuthorized(() => api.setSimulationDistance(distance));
+    },
+    [runAuthorized],
+  );
+
   // Handle keyboard events
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -62,10 +117,10 @@ export function SimulationControl(_props: SimulationControlProps) {
       if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
         event.stopPropagation();
-        
+
         const newMode = !controlModeActive;
         setControlModeActive(newMode);
-        
+
         if (newMode) {
           showNotification("Switched to Simulation Mode");
           // Start with default distance
@@ -74,7 +129,7 @@ export function SimulationControl(_props: SimulationControlProps) {
         } else {
           showNotification("Simulation Mode deactivated");
           // Stop keyboard simulation when control mode is deactivated
-          void api.stopKeyboardSimulation();
+          void runAuthorized(() => api.stopKeyboardSimulation());
         }
       }
 
@@ -112,29 +167,7 @@ export function SimulationControl(_props: SimulationControlProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [controlModeActive]);
-
-  // Send distance update to backend
-  const sendDistanceUpdate = useCallback(async (distance: number) => {
-    try {
-      await api.setSimulationDistance(distance);
-    } catch (error) {
-      console.error("Failed to send simulation distance:", error);
-    }
-  }, []);
-
-  // Show notification with auto-dismiss
-  const showNotification = useCallback((message: string) => {
-    // Clear any existing timeout
-    if (notificationTimeoutRef.current) {
-      clearTimeout(notificationTimeoutRef.current);
-    }
-    setNotification(message);
-    notificationTimeoutRef.current = setTimeout(() => {
-      setNotification(null);
-      notificationTimeoutRef.current = null;
-    }, NOTIFICATION_DURATION);
-  }, []);
+  }, [controlModeActive, runAuthorized, showNotification]);
 
   // Clean up timeout on unmount
   useEffect(() => {
