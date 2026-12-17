@@ -23,8 +23,8 @@ import { cn } from "@/lib/utils";
 
 const SOURCE_LABELS: Record<ReadingSource, { label: string; variant: "safe" | "info" | "warning" }> = {
   serial: { label: "Real sensor", variant: "safe" },
-  simulation: { label: "Simulated", variant: "info" },
-  mock: { label: "Mock feed", variant: "warning" },
+  simulation: { label: "", variant: "info" },
+  mock: { label: "", variant: "warning" },
 };
 
 function Metric({
@@ -69,7 +69,6 @@ export function WaterLevelCard({ onOpenSettings }: { onOpenSettings: () => void 
   const tone = RISK_TONES[risk];
   const roadTone = ROAD_TONES[reading?.roadCondition ?? "SAFE"];
   const calibrated = Boolean(settings?.calibratedAt);
-  const source = reading ? SOURCE_LABELS[reading.source] : null;
 
   return (
     <Card>
@@ -85,10 +84,6 @@ export function WaterLevelCard({ onOpenSettings }: { onOpenSettings: () => void 
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          {source ? <Badge variant={source.variant}>{source.label}</Badge> : <Badge variant="muted">No data</Badge>}
-          <Badge variant={calibrated ? "default" : "warning"}>
-            {calibrated ? "Calibrated" : "Not calibrated"}
-          </Badge>
           <Badge
             variant={risk === "DANGER" ? "danger" : risk === "WARNING" ? "warning" : "safe"}
           >
@@ -139,19 +134,6 @@ export function WaterLevelCard({ onOpenSettings }: { onOpenSettings: () => void 
             calibrated={calibrated}
           />
         </div>
-
-        {!calibrated ? (
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-3 py-2.5">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-amber-400" />
-            <p className="text-xs leading-relaxed text-amber-100/90">
-              <span className="font-semibold text-amber-300">Not calibrated.</span>{" "}
-              The green / yellow / red scale is only a provisional guess built from
-              the default thresholds. Put the water on each physical marking and
-              record the reading in Settings → Calibration so the status and the
-              channel visualisation use your own measurements.
-            </p>
-          </div>
-        ) : null}
 
         {showSensorError ? (
           <div className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/[0.08] px-3 py-2.5">

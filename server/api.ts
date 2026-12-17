@@ -218,6 +218,28 @@ export function createApiHandler(core: MonitorCore): ApiHandler {
           });
         }
 
+        case "POST /api/simulation/set-distance": {
+          const body = asRecord(await readJsonBody(req));
+          const distance = typeof body.distance === "number" ? body.distance : null;
+          if (distance === null || isNaN(distance)) {
+            throw badRequest("A valid 'distance' value (number) is required.", {
+              distance: "Send { \"distance\": 25.6 } with a numeric value.",
+            });
+          }
+          const result = core.setSimulationDistance(distance);
+          return sendJson(res, 200, {
+            ok: result.status === "ok",
+            status: result.status,
+            ...(result.status === "invalid" ? { reason: result.reason } : {}),
+            reading: core.getSnapshot().reading,
+          });
+        }
+
+        case "POST /api/simulation/stop-keyboard": {
+          core.stopKeyboardSimulation();
+          return sendJson(res, 200, { ok: true });
+        }
+
         default:
           return sendJson(res, 404, {
             error: {

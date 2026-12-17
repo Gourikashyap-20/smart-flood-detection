@@ -95,6 +95,8 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
   private readonly serial = new SerialManager();
   private readonly simulator = new Simulator();
   private disposed = false;
+  /** When true, only keyboard-controlled simulation readings are accepted. All other sources are rejected. */
+  private keyboardControlActive = false;
 
   constructor() {
     super();
@@ -430,6 +432,13 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
    */
   handleFrame(raw: string, source: ReadingSource): FrameResult {
     if (this.disposed) return { status: "empty" };
+    
+    // If keyboard control is active, only accept simulation readings (from keyboard)
+    // Reject all other sources: serial, mock, built-in simulator
+    if (this.keyboardControlActive && source !== "simulation") {
+      return { status: "empty" };
+    }
+    
     try {
       const outcome = parseSensorLine(raw, this.settings);
 
@@ -488,6 +497,47 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
     return result;
   }
 
+  /**
+   * Set a specific distance for keyboard-controlled simulation.
+   * Starts simulation mode (disconnects serial) if not already running,
+   * but does not start the built-in simulator timer - only injects the
+   * specified reading.
+   */
+  setSimulationDistance(distance: number): FrameResult {
+    // Mark keyboard control as active - this will block all other reading sources
+    this.keyboardControlActive = true;
+    
+    // Ensure we're in simulation mode (no serial connection)
+    if (this.serialStatus.connected || this.serial.isOpen) {
+      // Disconnect serial without starting the built-in simulator
+      this.serialStatus = {
+        ...this.serialStatus,
+        connected: false,
+        connecting: false,
+        connectedAt: null,
+        lastError: "Simulation mode activated via keyboard control",
+      };
+      this.settings = { ...this.settings, simulationMode: true };
+      this.persistSettings();
+      void this.serial.close().catch(() => {});
+    }
+
+    // Stop the built-in simulator if running
+    if (this.simulationStatus.running) {
+      this.simulator.stop();
+      this.simulationStatus = { running: false, startedAt: null };
+    }
+
+    // Mark that we're in simulation mode
+    this.settings = { ...this.settings, simulationMode: true };
+    this.stats = { ...this.stats, activeSince: now(), sensorError: null };
+    this.persistSettings();
+
+    // Create and handle the frame
+    const frame = JSON.stringify({ distance });
+    return this.handleFrame(frame, "simulation");
+  }
+
   /** Called by the mock feed script when it shuts down. */
   notifyMockStopped(): void {
     this.pushAlert({
@@ -496,6 +546,35 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
       title: "Mock feed stopped",
       message:
         "The external mock feed stopped sending frames. Live serial data (if a device is connected) now drives the dashboard again.",
+      distance: null,
+      source: "system",
+    });
+    this.emit("snapshot", this.getSnapshot());
+  }
+
+  /**
+   * Stop keyboard-controlled simulation mode and restore normal sensor-driven readings.
+   */
+  stopKeyboardSimulation(): void {
+    // Clear keyboard control flag - now other sources can send readings again
+    this.keyboardControlActive = false;
+    
+    // Stop the built-in simulator if running
+    if (this.simulationStatus.running) {
+      this.simulator.stop();
+      this.simulationStatus = { running: false, startedAt: null };
+    }
+
+    // Mark that we're no longer in simulation mode
+    this.settings = { ...this.settings, simulationMode: false };
+    this.stats = { ...this.stats, activeSince: null };
+    this.persistSettings();
+
+    this.pushAlert({
+      severity: "info",
+      type: "simulation-stopped",
+      title: "Simulation mode stopped",
+      message: "No simulated readings are being produced any more.",
       distance: null,
       source: "system",
     });

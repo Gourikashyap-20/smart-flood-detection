@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: smart-flood-detection-backend
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: pnpm install --frozen-lockfile
+    startCommand: pnpm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+    autoDeploy: true
+    healthCheckPath: /api/health
+    healthCheckInterval: 30
+    nodeVersion: 20

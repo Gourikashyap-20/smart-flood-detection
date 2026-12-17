@@ -4,6 +4,7 @@ import type {
   HealthResponse,
   LatestResponse,
   PortsResponse,
+  SensorReading,
   SerialStatus,
   SettingsPatch,
   SimulationStatus,
@@ -102,6 +103,13 @@ export const api = {
       "/api/simulation/stop",
       { method: "POST" },
     ),
+  setSimulationDistance: (distance: number) =>
+    request<{ ok: boolean; status: string; reason?: string; reading: SensorReading | null }>(
+      "/api/simulation/set-distance",
+      { method: "POST", body: JSON.stringify({ distance }) },
+    ),
+  stopKeyboardSimulation: () =>
+    request<{ ok: boolean }>("/api/simulation/stop-keyboard", { method: "POST" }),
 };
 
 export function errorMessage(error: unknown): string {

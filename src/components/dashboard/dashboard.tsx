@@ -13,6 +13,7 @@ import { LiveGraphCard } from "@/components/dashboard/live-graph";
 import { SensorInfoCard } from "@/components/dashboard/sensor-info-card";
 import { AlertHistoryCard } from "@/components/dashboard/alert-history";
 import { SettingsPanel } from "@/components/dashboard/settings-panel";
+import { SimulationControl } from "@/components/dashboard/simulation-control";
 
 function DashboardShell() {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
@@ -20,6 +21,7 @@ function DashboardShell() {
 
   return (
     <div className="console-bg min-h-screen">
+      <SimulationControl />
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3 py-4 sm:gap-5 sm:px-5 sm:py-6 lg:px-8">
         <HeaderBar onOpenSettings={openSettings} />
         <ConnectionBar onOpenSettings={openSettings} />
