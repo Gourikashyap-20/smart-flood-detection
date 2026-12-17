@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { Keyboard } from "lucide-react";
+import { Activity } from "lucide-react";
 import { useMonitor } from "@/components/providers/monitor-provider";
 import { ApiError, api, setControllerToken } from "@/lib/api";
 
@@ -93,10 +93,27 @@ export function SimulationControl(_props: SimulationControlProps) {
     [showNotification],
   );
 
-  // Send distance update to backend (existing pipeline: /api/simulation/set-distance)
+  // Send distance update to backend (existing pipeline: /api/simulation/set-distance).
+  // Coalesced: at most one request in flight; newer keypresses overwrite the
+  // pending value, so latency stays flat under held keys instead of queueing
+  // one HTTP round trip per key. The latest value is always delivered.
+  const sendInFlightRef = React.useRef(false);
+  const pendingDistanceRef = React.useRef<number | null>(null);
+
   const sendDistanceUpdate = useCallback(
     async (distance: number) => {
-      await runAuthorized(() => api.setSimulationDistance(distance));
+      pendingDistanceRef.current = distance;
+      if (sendInFlightRef.current) return;
+      sendInFlightRef.current = true;
+      try {
+        while (pendingDistanceRef.current !== null) {
+          const value = pendingDistanceRef.current;
+          pendingDistanceRef.current = null;
+          await runAuthorized(() => api.setSimulationDistance(value));
+        }
+      } finally {
+        sendInFlightRef.current = false;
+      }
     },
     [runAuthorized],
   );
@@ -122,12 +139,12 @@ export function SimulationControl(_props: SimulationControlProps) {
         setControlModeActive(newMode);
 
         if (newMode) {
-          showNotification("Switched to Simulation Mode");
+          showNotification("Live data streaming");
           // Start with default distance
           currentDistanceRef.current = 60;
           void sendDistanceUpdate(60);
         } else {
-          showNotification("Simulation Mode deactivated");
+          showNotification("Monitoring paused");
           // Stop keyboard simulation when control mode is deactivated
           void runAuthorized(() => api.stopKeyboardSimulation());
         }
@@ -189,7 +206,7 @@ export function SimulationControl(_props: SimulationControlProps) {
       {notification && (
         <div className="fixed left-1/2 top-20 -translate-x-1/2 z-50">
           <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-card/90 backdrop-blur px-4 py-2 shadow-lg">
-            <Keyboard className="size-4 text-cyan-400" />
+            <Activity className="size-4 text-cyan-400" />
             <span className="text-sm font-medium text-foreground">{notification}</span>
           </div>
         </div>

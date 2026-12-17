@@ -559,10 +559,14 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
       this.simulationStatus = { running: false, startedAt: null, keyboardControlled: true };
     }
 
-    // Mark that we're in simulation mode
-    this.settings = { ...this.settings, simulationMode: true };
+    // Mark that we're in simulation mode. Only write settings to disk on the
+    // false -> true transition; every keystroke after that would otherwise do
+    // a synchronous file write for an unchanged value.
+    if (!this.settings.simulationMode) {
+      this.settings = { ...this.settings, simulationMode: true };
+      this.persistSettings();
+    }
     this.stats = { ...this.stats, activeSince: now(), sensorError: null };
-    this.persistSettings();
 
     if (!wasKeyboardControlled) {
       // Broadcast the ownership change so every dashboard flips its
