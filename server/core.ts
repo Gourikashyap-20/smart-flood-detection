@@ -83,7 +83,11 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
   private currentReading: SensorReading | null = null;
   private stats: SensorStats = createStats();
   private serialStatus: SerialStatus = createSerialStatus();
-  private simulationStatus: SimulationStatus = { running: false, startedAt: null };
+  private simulationStatus: SimulationStatus = {
+    running: false,
+    startedAt: null,
+    keyboardControlled: false,
+  };
   private lastRisk: RiskLevel | null = null;
   private invalidStreak = 0;
   private lastLineAt: number | null = null;
@@ -198,7 +202,11 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
   async updateSettings(patch: SettingsPatch): Promise<AppSettings> {
     const previous = this.settings;
     const next = applySettingsPatch(previous, patch);
-    let nextSettings: AppSettings = { ...next, simulationMode: this.simulationStatus.running };
+    let nextSettings: AppSettings = {
+      ...next,
+      simulationMode:
+        this.simulationStatus.running || this.simulationStatus.keyboardControlled,
+    };
 
     // Calibration bookkeeping: recording the physical markings stamps
     // `calibratedAt`; moving a marking by hand without re-calibrating marks the
@@ -252,7 +260,9 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
 
     const wantsSimulation =
       typeof patch.simulationMode === "boolean" ? patch.simulationMode : undefined;
-    if (wantsSimulation !== undefined && wantsSimulation !== this.simulationStatus.running) {
+    const simulationActive =
+      this.simulationStatus.running || this.simulationStatus.keyboardControlled;
+    if (wantsSimulation !== undefined && wantsSimulation !== simulationActive) {
       if (wantsSimulation) await this.startSimulation();
       else await this.stopSimulation();
     } else {
@@ -270,6 +280,12 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
   /* ---------------------------------------------------------------------- */
 
   async connectSerial(port: string, baudRate?: number): Promise<SerialStatus> {
+    // Genuine hardware ingestion must never be blocked by a previous
+    // keyboard-simulation session: release the gate before any outcome of
+    // this attempt (the open itself may fail - the gate still stays released).
+    this.keyboardControlActive = false;
+    this.simulationStatus = { ...this.simulationStatus, keyboardControlled: false };
+
     if (this.serialStatus.connected || this.serial.isOpen) {
       throw conflict("A serial connection is already open.", "already_connected");
     }
@@ -365,7 +381,10 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
     }
 
     const startedAt = now();
-    this.simulationStatus = { running: true, startedAt };
+    // The built-in generator takes over: keyboard control is released so the
+    // dashboard never shows two competing simulation owners.
+    this.keyboardControlActive = false;
+    this.simulationStatus = { running: true, startedAt, keyboardControlled: false };
     this.settings = { ...this.settings, simulationMode: true };
     this.stats = { ...this.stats, activeSince: startedAt, sensorError: null };
     this.invalidStreak = 0;
@@ -390,13 +409,23 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
   }
 
   async stopSimulation(): Promise<SimulationStatus> {
+    // Any stop path must fully restore normal behaviour: release the keyboard
+    // control gate so genuine serial/mock frames are accepted again.
+    this.keyboardControlActive = false;
+
     if (!this.simulationStatus.running) {
+      const hadKeyboardControl = this.simulationStatus.keyboardControlled;
+      this.simulationStatus = { running: false, startedAt: null, keyboardControlled: false };
       this.settings = { ...this.settings, simulationMode: false };
+      if (hadKeyboardControl) {
+        this.persistSettings();
+        this.emit("snapshot", this.getSnapshot());
+      }
       return { ...this.simulationStatus };
     }
 
     this.simulator.stop();
-    this.simulationStatus = { running: false, startedAt: null };
+    this.simulationStatus = { running: false, startedAt: null, keyboardControlled: false };
     this.settings = { ...this.settings, simulationMode: false };
     this.lastLineAt = null;
     this.persistSettings();
@@ -505,8 +534,10 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
    */
   setSimulationDistance(distance: number): FrameResult {
     // Mark keyboard control as active - this will block all other reading sources
+    const wasKeyboardControlled = this.simulationStatus.keyboardControlled;
     this.keyboardControlActive = true;
-    
+    this.simulationStatus = { ...this.simulationStatus, keyboardControlled: true };
+
     // Ensure we're in simulation mode (no serial connection)
     if (this.serialStatus.connected || this.serial.isOpen) {
       // Disconnect serial without starting the built-in simulator
@@ -525,13 +556,19 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
     // Stop the built-in simulator if running
     if (this.simulationStatus.running) {
       this.simulator.stop();
-      this.simulationStatus = { running: false, startedAt: null };
+      this.simulationStatus = { running: false, startedAt: null, keyboardControlled: true };
     }
 
     // Mark that we're in simulation mode
     this.settings = { ...this.settings, simulationMode: true };
     this.stats = { ...this.stats, activeSince: now(), sensorError: null };
     this.persistSettings();
+
+    if (!wasKeyboardControlled) {
+      // Broadcast the ownership change so every dashboard flips its
+      // "Simulated" labelling immediately, even if the frame is rejected.
+      this.emit("snapshot", this.getSnapshot());
+    }
 
     // Create and handle the frame
     const frame = JSON.stringify({ distance });
@@ -559,11 +596,12 @@ export class MonitorCore extends TypedEmitter<CoreEvents> {
     // Clear keyboard control flag - now other sources can send readings again
     this.keyboardControlActive = false;
     
-    // Stop the built-in simulator if running
+    // Stop the built-in simulator if running and always clear ownership, so
+    // keyboard control cannot outlive its stop path.
     if (this.simulationStatus.running) {
       this.simulator.stop();
-      this.simulationStatus = { running: false, startedAt: null };
     }
+    this.simulationStatus = { running: false, startedAt: null, keyboardControlled: false };
 
     // Mark that we're no longer in simulation mode
     this.settings = { ...this.settings, simulationMode: false };

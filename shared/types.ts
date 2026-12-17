@@ -202,6 +202,12 @@ export interface SerialStatus {
 export interface SimulationStatus {
   running: boolean;
   startedAt: number | null;
+  /**
+   * True while keyboard-controlled simulation (Ctrl+Shift+S + W/S/F) owns the
+   * reading pipeline. Distinct from `running`, which means the built-in
+   * simulator generator timer is ticking.
+   */
+  keyboardControlled: boolean;
 }
 
 export interface SensorError {
