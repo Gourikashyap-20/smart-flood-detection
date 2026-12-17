@@ -7,7 +7,7 @@ export const VERSION = "1.0.0";
 
 /** Where the app listens. Overridable for tests / alternate machines. */
 export const PORT = Number(process.env.PORT ?? 5678);
-export const HOST = process.env.HOST ?? "localhost";
+export const HOST = process.env.HOST ?? (process.env.RENDER ? "0.0.0.0" : "localhost");
 export const IS_DEV = process.env.NODE_ENV !== "production";
 
 /** Runtime state that must survive a restart. Lives outside `src`/`.next`. */
