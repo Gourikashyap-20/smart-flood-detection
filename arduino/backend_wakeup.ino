@@ -8,6 +8,7 @@
  * - Handles initial timeout (backend asleep)
  * - Retries with configurable delays
  * - Confirms backend is fully awake with two successful pings
+ * - Returns status: ALREADY_AWAKE, WOKEN_UP, or FAILED
  * - Works with ESP8266 and ESP32
  * 
  * Usage:
@@ -40,6 +41,16 @@ const int TIMEOUT_MS = 10000;         // HTTP connection timeout (ms)
 const int CONFIRMATION_DELAY = 1000;  // Delay after first success to confirm (ms)
 
 // ===================================================================
+// BACKEND STATUS ENUM
+// ===================================================================
+
+enum BackendStatus {
+  BACKEND_ALREADY_AWAKE,  // Backend was already awake
+  BACKEND_WOKEN_UP,       // Backend had to be woken up
+  BACKEND_FAILED          // Failed to wake backend
+};
+
+// ===================================================================
 // GLOBAL VARIABLES
 // ===================================================================
 
@@ -48,9 +59,21 @@ WiFiClient client;
 // ===================================================================
 // WAKE BACKEND - Blocks until backend is confirmed awake or retries exhausted
 // 
-// Returns: true if backend is awake and confirmed, false otherwise
+// Returns: BackendStatus enum value:
+//   BACKEND_ALREADY_AWAKE - Backend was already awake
+//   BACKEND_WOKEN_UP - Backend was asleep and successfully woken
+//   BACKEND_FAILED - Failed to wake backend after maximum retries
 // ===================================================================
-bool wakeBackend() {
+BackendStatus wakeBackend() {
+  Serial.println("🔍 Checking backend status...");
+
+  // First, check if backend is already awake
+  if (makeRequest("/api/health")) {
+    Serial.println("✅ Backend already awake!");
+    return BACKEND_ALREADY_AWAKE;
+  }
+
+  // Backend is asleep - need to wake it up
   Serial.println("🛌 Backend asleep - waking up...");
 
   int retryCount = 0;
@@ -71,7 +94,7 @@ bool wakeBackend() {
       // Send second request to confirm
       if (makeRequest("/api/health")) {
         Serial.println("✅ Backend fully awake!");
-        return true;
+        return BACKEND_WOKEN_UP;
       } else {
         Serial.println("⚠️  First response succeeded but confirmation failed, retrying...");
       }
@@ -83,7 +106,7 @@ bool wakeBackend() {
   }
 
   Serial.println("❌ Failed to wake backend after maximum retries");
-  return false;
+  return BACKEND_FAILED;
 }
 
 // ===================================================================
@@ -126,6 +149,22 @@ bool makeRequest(const char* path) {
 }
 
 // ===================================================================
+// Helper function to get status as human-readable string
+// ===================================================================
+const char* getStatusString(BackendStatus status) {
+  switch (status) {
+    case BACKEND_ALREADY_AWAKE:
+      return "Already awake";
+    case BACKEND_WOKEN_UP:
+      return "Woken up";
+    case BACKEND_FAILED:
+      return "Failed";
+    default:
+      return "Unknown";
+  }
+}
+
+// ===================================================================
 // SETUP - Runs once at startup
 // ===================================================================
 void setup() {
@@ -147,23 +186,25 @@ void setup() {
   Serial.print("📡 IP: ");
   Serial.println(WiFi.localIP());
 
-  // Test if backend is already awake
-  if (!makeRequest("/api/health")) {
-    wakeBackend();
-  } else {
-    Serial.println("✅ Backend already awake!");
-  }
+  // Check backend status
+  BackendStatus status = wakeBackend();
+  Serial.print("📊 Backend status: ");
+  Serial.println(getStatusString(status));
 }
 
 // ===================================================================
-// LOOP - Example usage
+// LOOP - Example usage with error handling
 // ===================================================================
 void loop() {
   // Wake up backend before sending data
-  if (wakeBackend()) {
-    // Now safe to send actual sensor data
+  BackendStatus status = wakeBackend();
+  
+  if (status == BACKEND_ALREADY_AWAKE || status == BACKEND_WOKEN_UP) {
+    // Backend is ready - safe to send actual sensor data
     // Example: sendSensorDataToBackend(yourDistanceValue);
-    Serial.println("🎯 Ready to send sensor data!");
+    Serial.print("🎯 Backend is ready (");
+    Serial.print(getStatusString(status));
+    Serial.println(") - Ready to send sensor data!");
   } else {
     Serial.println("⚠️  Cannot proceed - backend unavailable");
   }
