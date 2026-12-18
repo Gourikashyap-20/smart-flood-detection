@@ -10,7 +10,7 @@ export interface SimulationControlProps {
   // No visible props - controlled entirely via keyboard
 }
 
-// Keyboard shortcut: Ctrl+Shift+S to toggle simulation control mode
+// Keyboard shortcut: Ctrl+Alt+K to toggle simulation control mode
 // F key for flood/rapid downburst
 const FLOOD_KEY = "f";
 // W key to increase water level (decrease distance)
@@ -130,8 +130,8 @@ export function SimulationControl(_props: SimulationControlProps) {
         return;
       }
 
-      // Check if toggle shortcut is pressed
-      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "s") {
+      // Check if toggle shortcut is pressed (Ctrl+Alt+K)
+      if (event.ctrlKey && event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         event.stopPropagation();
 
